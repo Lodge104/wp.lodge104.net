@@ -14,6 +14,7 @@ updateStrategy:
 # credentials. The CDN bucket remains private and is delivered by CloudFront.
 wordpressExtraConfigContent: |
   define('WP_CACHE', true);
+  define('WPCACHEHOME', '/bitnami/wordpress/wp-content/plugins/wp-super-cache/');
 
   define( 'AS3CF_SETTINGS', serialize( array(
       'provider' => 'aws',

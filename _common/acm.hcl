@@ -6,6 +6,8 @@
 #   serves_root_domain  also cover the apex domain + www./store./cdn. SANs.
 #                       Those must be DNS-validated in the parent <domain>
 #                       zone, not the delegated <env>.wp.<domain> zone.
+#                       Otherwise the <env>.cdn.<domain> SAN is added and
+#                       validated in the parent zone the same way.
 #
 # Full Terragrunt fragment included by <env>/<region>/acm/terragrunt.hcl. Env
 # shims only carry real overrides in `inputs`.
@@ -23,6 +25,10 @@ locals {
     "store.${local.ctx.domain}",
     "cdn.${local.ctx.domain}",
   ]
+
+  # <env>.cdn.<domain> (non-prod). Lives in the parent zone, not the env's
+  # delegated zone, so it is validated via the module's `zones` map.
+  cdn_alias_sans = local.ctx.env_cdn_domain != null ? [local.ctx.env_cdn_domain] : []
 }
 
 terraform {
@@ -46,10 +52,12 @@ inputs = {
   subject_alternative_names = concat(
     ["*.${local.ctx.env_domain}"],
     local.ctx.serves_root_domain ? local.root_domain_sans : [],
+    local.cdn_alias_sans,
   )
 
   validation_method   = "DNS"
   wait_for_validation = true
 
   zone_id = local.ctx.serves_root_domain ? local.ctx.parent_zone_id : dependency.zone.outputs.id
+  zones   = { for d in local.cdn_alias_sans : d => local.ctx.parent_zone_id }
 }

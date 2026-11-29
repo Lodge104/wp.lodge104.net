@@ -66,8 +66,15 @@ locals {
     allowed_methods        = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
     cached_methods         = ["GET", "HEAD"]
 
-    min_ttl     = 0
-    default_ttl = 30
+    # min_ttl overrides the origin's `Cache-Control: no-store, no-cache`
+    # (sent on every WordPress HTML response), which otherwise made every
+    # anonymous page view a ~2s origin render. Logged-in / commenting /
+    # cart visitors carry whitelisted cookies below, which are part of the
+    # cache key, so they never share entries with anonymous visitors.
+    # Write methods are never cached. Session-specific paths are handled by
+    # wordpress_no_cache_behavior (max_ttl = 0).
+    min_ttl     = 60
+    default_ttl = 60
     max_ttl     = 86400
 
     use_forwarded_values = true
@@ -101,6 +108,7 @@ locals {
     # which forward all cookies via wordpress_no_cache_behavior.
     cookies_whitelisted_names = [
       "comment_author_*",
+      "wp-postpass_*",
       "wordpress_logged_in_*",
       "wordpress_sec_*",
       "wordpress_no_cache",

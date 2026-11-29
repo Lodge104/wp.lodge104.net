@@ -4,6 +4,7 @@
 #
 # Env-level knobs (<env>/env.hcl):
 #   serves_root_domain  also alias cdn.<domain>
+#                       (otherwise also alias <env>.cdn.<domain>)
 #   cdn_force_destroy   let destroy empty the bucket (default: !is_prod)
 #
 # Full Terragrunt fragment included by <env>/<region>/cdn/terragrunt.hcl. Env
@@ -42,6 +43,7 @@ inputs = merge(
     aliases = concat(
       ["cdn.${local.ctx.env_domain}"],
       local.ctx.serves_root_domain ? ["cdn.${local.ctx.domain}"] : [],
+      local.ctx.env_cdn_domain != null ? [local.ctx.env_cdn_domain] : [],
     )
     acm_certificate_arn = dependency.acm.outputs.acm_certificate_arn
 

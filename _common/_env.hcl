@@ -81,6 +81,11 @@ locals {
   # cdn.) in addition to its own env_domain. Set in <env>/env.hcl.
   serves_root_domain = try(local.env_vars.serves_root_domain, false)
 
+  # Extra CDN hostname in the apex zone for envs that don't serve the apex
+  # domain, e.g. "test.cdn.lodge104.net" (null for prod, which uses
+  # cdn.<domain>, and for global/). Used by cdn, acm, route53-cdn-alias.
+  env_cdn_domain = local.is_global || local.serves_root_domain ? null : "${local.env}.cdn.${local.domain}"
+
   # Public hosted zone of the apex domain (see project.hcl).
   parent_zone_id = local.project_vars.parent_zone_id
 

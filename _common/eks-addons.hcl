@@ -33,9 +33,17 @@ locals {
     # max_size, using the k8s.io/cluster-autoscaler/* tags added to each node
     # group in _common/eks.hcl for ASG auto-discovery.
     # Upstream recommends matching the Cluster Autoscaler and Kubernetes minor
-    # versions; cross-version compatibility is not tested. Keep it disabled
-    # until a published release matching the cluster version is available.
-    enable_cluster_autoscaler = false
+    # versions; cross-version compatibility is not tested. Chart 9.60.1 ships
+    # app version 1.37.0, matching Kubernetes 1.37 (_common/shared/eks.hcl) --
+    # re-pin chart_version below whenever the cluster minor version changes.
+    # Enabled in every env whose node groups carry the discovery tags
+    # (eks_cluster_autoscaler_tags, default true; dev opts out). Prod incident
+    # 2026-11-29: the HPA scaled to 4 replicas on 2 nodes and the extra pods
+    # sat Pending with nothing to add capacity.
+    enable_cluster_autoscaler = try(local.ctx.env_vars.eks_cluster_autoscaler_tags, true)
+    cluster_autoscaler = {
+      chart_version = "9.60.1"
+    }
 
     # Lets workload pods (e.g. WordPress) read AWS Secrets Manager secrets
     # directly via EKS Pod Identity, mounted/synced through a

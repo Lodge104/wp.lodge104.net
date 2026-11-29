@@ -220,37 +220,6 @@ resource "aws_wafv2_web_acl" "this" {
           }
         }
 
-        # NOT "/wp-json/divi/*". The Divi builder talks to its own REST
-        # namespace (divi/v1) for saves and layout/library/portability
-        # work: e.g. POST /wp-json/divi/v1/sync-to-server carries the whole
-        # page/theme-builder payload (~140 KB observed), which trips
-        # SizeRestrictions_BODY, and divi-library / portability/import can
-        # carry large HTML/JSON bodies too. Exempted by path only (no
-        # logged-in cookie check) because blocked saves were observed
-        # from a logged-in editor even though the /wp-json/ cookie
-        # exemption below exists; the cookie is redacted from WAF logs so
-        # the cause could not be confirmed. WordPress still enforces
-        # authentication/capabilities in each route's permission_callback.
-        statement {
-          not_statement {
-            statement {
-              byte_match_statement {
-                search_string         = "/wp-json/divi/"
-                positional_constraint = "STARTS_WITH"
-
-                field_to_match {
-                  uri_path {}
-                }
-
-                text_transformation {
-                  priority = 0
-                  type     = "NONE"
-                }
-              }
-            }
-          }
-        }
-
         # NOT "/xmlrpc.php" (exact)
         statement {
           not_statement {

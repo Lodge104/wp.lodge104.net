@@ -43,6 +43,19 @@ locals {
     enable_cluster_autoscaler = try(local.ctx.env_vars.eks_cluster_autoscaler_tags, true)
     cluster_autoscaler = {
       chart_version = "9.60.1"
+      values = [
+        yamlencode({
+          extraArgs = {
+            # The WordPress pods mount emptyDir volumes, which the default
+            # (true) treats as "local storage" and never evicts -- so nodes
+            # added for HPA scale-outs could never be removed again. The
+            # wordpress PDB (minAvailable 1) still bounds disruption.
+            "skip-nodes-with-local-storage" = false
+            # Remove a node once it has been under-utilised this long.
+            "scale-down-unneeded-time" = "10m"
+          }
+        })
+      ]
     }
 
     # Lets workload pods (e.g. WordPress) read AWS Secrets Manager secrets

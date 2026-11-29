@@ -54,7 +54,9 @@ def _encode(img, fmt, original):
             if img.mode == "RGBA":
                 img = img.quantize(colors=256, method=Image.Quantize.FASTOCTREE)
             else:
-                img = img.convert("RGB").quantize(colors=256, method=Image.Quantize.MEDIANCUT)
+                img = img.convert("RGB").quantize(
+                    colors=256, method=Image.Quantize.MEDIANCUT
+                )
         img.save(out, "PNG", optimize=True)
     elif fmt == "WEBP":
         img.save(out, "WEBP", quality=WEBP_QUALITY, method=6)
@@ -90,7 +92,9 @@ def optimize_key(key):
     kwargs = {
         "Bucket": BUCKET,
         "Key": key,
-        "ContentType": head.get("ContentType", Image.MIME.get(fmt, "application/octet-stream")),
+        "ContentType": head.get(
+            "ContentType", Image.MIME.get(fmt, "application/octet-stream")
+        ),
         "Metadata": metadata,
     }
     if head.get("CacheControl"):
@@ -104,7 +108,10 @@ def optimize_key(key):
 
     kwargs["Body"] = data
     s3.put_object(**kwargs)
-    return f"optimized: {original_size} -> {len(data)} bytes ({100 - 100 * len(data) // original_size}% smaller)"
+    return (
+        f"optimized: {original_size} -> {len(data)} bytes "
+        f"({100 - 100 * len(data) // original_size}% smaller)"
+    )
 
 
 def handler(event, _context):

@@ -21,9 +21,73 @@ data "archive_file" "lambda" {
   excludes    = ["**/__pycache__/**", "**/*.pyc"]
 }
 
+data "aws_caller_identity" "current" {}
+
+data "aws_region" "current" {}
+
+locals {
+  log_group_name = "/aws/lambda/${var.name}"
+  # Built from parts (not the log group resource) so the KMS key policy
+  # doesn't create a dependency cycle with the log group that uses the key.
+  log_group_arn = "arn:aws:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:${local.log_group_name}"
+}
+
+# Customer-managed key for the Lambda's CloudWatch log group.
+data "aws_iam_policy_document" "logs_kms" {
+  statement {
+    sid       = "EnableAccountAdministration"
+    effect    = "Allow"
+    actions   = ["kms:*"]
+    resources = ["*"]
+
+    principals {
+      type        = "AWS"
+      identifiers = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"]
+    }
+  }
+
+  statement {
+    sid    = "AllowCloudWatchLogsUseOfKeyForThisLogGroup"
+    effect = "Allow"
+    actions = [
+      "kms:Encrypt*",
+      "kms:Decrypt*",
+      "kms:ReEncrypt*",
+      "kms:GenerateDataKey*",
+      "kms:Describe*",
+    ]
+    resources = ["*"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["logs.${data.aws_region.current.region}.amazonaws.com"]
+    }
+
+    condition {
+      test     = "ArnLike"
+      variable = "kms:EncryptionContext:aws:logs:arn"
+      values   = [local.log_group_arn]
+    }
+  }
+}
+
+resource "aws_kms_key" "logs" {
+  description             = "${var.name} Lambda log group encryption"
+  enable_key_rotation     = true
+  deletion_window_in_days = 30
+  policy                  = data.aws_iam_policy_document.logs_kms.json
+  tags                    = var.tags
+}
+
+resource "aws_kms_alias" "logs" {
+  name          = "alias/${var.name}-logs"
+  target_key_id = aws_kms_key.logs.key_id
+}
+
 resource "aws_cloudwatch_log_group" "lambda" {
-  name              = "/aws/lambda/${var.name}"
+  name              = local.log_group_name
   retention_in_days = var.log_retention_in_days
+  kms_key_id        = aws_kms_key.logs.arn
   tags              = var.tags
 }
 
@@ -59,6 +123,16 @@ data "aws_iam_policy_document" "permissions" {
     actions   = ["s3:GetObject", "s3:PutObject"]
     resources = ["${var.bucket_arn}/*"]
   }
+
+  # X-Ray's PutTraceSegments/PutTelemetryRecords do not support
+  # resource-level permissions, so "*" is the only valid resource.
+  #tfsec:ignore:aws-iam-no-policy-wildcards
+  statement {
+    sid       = "XRayTracing"
+    effect    = "Allow"
+    actions   = ["xray:PutTraceSegments", "xray:PutTelemetryRecords"]
+    resources = ["*"]
+  }
 }
 
 resource "aws_iam_role_policy" "lambda" {
@@ -78,6 +152,10 @@ resource "aws_lambda_function" "this" {
 
   filename         = data.archive_file.lambda.output_path
   source_code_hash = data.archive_file.lambda.output_base64sha256
+
+  tracing_config {
+    mode = "Active"
+  }
 
   # Bound concurrency so a bulk upload/backfill can't hammer S3 or the account
   # concurrency pool. Set to -1 to disable the limit.
@@ -109,8 +187,6 @@ resource "aws_lambda_permission" "s3" {
   source_arn     = var.bucket_arn
   source_account = data.aws_caller_identity.current.account_id
 }
-
-data "aws_caller_identity" "current" {}
 
 # Only one notification configuration can exist per bucket; this module owns
 # it for the CDN bucket.

@@ -27,6 +27,7 @@
     "noresvport",
     "pingbacks",
     "pipefail",
+    "postpass",
     "remoteip",
     "resourcegroupstaggingapi",
     "sarif",

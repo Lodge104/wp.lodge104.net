@@ -36,7 +36,6 @@ externalDatabase:
     exit;
   }
 %{ endif }  define( 'WP_CACHE', true );
-  define( 'WPCACHEHOME', '/bitnami/wordpress/wp-content/plugins/wp-super-cache/' );
   define( 'AS3CF_SETTINGS', serialize( array(
       'provider' => 'aws',
       'use-server-roles' => true,

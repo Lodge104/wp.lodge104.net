@@ -14,7 +14,6 @@ updateStrategy:
 # credentials. The CDN bucket remains private and is delivered by CloudFront.
 wordpressExtraConfigContent: |
   define('WP_CACHE', true);
-  $memcached_servers = array( 'default' => array( 'wordpress-memcached.wordpress.svc.cluster.local:11211' ) );
 
   define( 'AS3CF_SETTINGS', serialize( array(
       'provider' => 'aws',
@@ -146,6 +145,12 @@ sidecars:
 # ElastiCache service -- cost optimization, see issue #32. When
 # enabled, the chart auto-wires WORDPRESS's cache host/port to this
 # service and externalCache.* is ignored.
+#
+# wordpressConfigureCache makes the chart mount a postinit script that
+# activates the W3 Total Cache plugin and points its object and DB cache
+# at this Memcached (and adds the NetworkPolicy egress rule). The script
+# only ACTIVATES the plugin; it must already be installed network-wide
+# (wp plugin install w3-total-cache), otherwise the script does nothing.
 memcached:
   enabled: true
   architecture: standalone

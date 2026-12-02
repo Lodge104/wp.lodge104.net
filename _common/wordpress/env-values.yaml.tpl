@@ -21,7 +21,8 @@ externalDatabase:
   existingSecret: ${rds_secret_name}
 
 # Cache is provided by the in-cluster Memcached sub-chart enabled in
-# _common/wordpress.hcl (memcached.enabled: true) -- no external
+# _common/wordpress/base.yaml (memcached.enabled: true) and wired to the
+# W3 Total Cache plugin by wordpressConfigureCache -- no external
 # ElastiCache endpoint needed. See issue #32.
 
 %{ if www_redirect }# NOTE: do not use '&&' (or any '&') in this block. The Bitnami image
@@ -36,7 +37,6 @@ externalDatabase:
     exit;
   }
 %{ endif }  define( 'WP_CACHE', true );
-  $memcached_servers = array( 'default' => array( 'wordpress-memcached.wordpress.svc.cluster.local:11211' ) );
   define( 'AS3CF_SETTINGS', serialize( array(
       'provider' => 'aws',
       'use-server-roles' => true,

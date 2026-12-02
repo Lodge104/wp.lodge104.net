@@ -296,6 +296,17 @@ dependency "static_assets_cache_policy" {
   mock_outputs_merge_strategy_with_state  = "shallow"
 }
 
+# Security headers (HSTS, X-Frame-Options, ...) for every non-static behavior.
+dependency "security_headers" {
+  config_path = "../cloudfront-security-headers"
+
+  mock_outputs = {
+    id = "mock-security-headers-policy-id"
+  }
+  mock_outputs_allowed_terraform_commands = local.ctx.mock_outputs_allowed_terraform_commands
+  mock_outputs_merge_strategy_with_state  = "shallow"
+}
+
 dependency "waf" {
   config_path = "../cloudfront-waf"
 
@@ -364,23 +375,31 @@ inputs = merge(
     }
 
     default_cache_behavior = merge(local.default_cache_behavior, {
-      target_origin_id = "alb"
+      target_origin_id           = "alb"
+      response_headers_policy_id = dependency.security_headers.outputs.id
     })
 
-    # Force long-lived Cache-Control on the static-asset behaviors (max_ttl
-    # a year, see wordpress_static_asset_behavior above); leave the always-
-    # dynamic no-cache behaviors (max_ttl = 0) untouched.
+    # Static-asset behaviors (max_ttl a year, see
+    # wordpress_static_asset_behavior above) use the cache policy, which forces
+    # long-lived Cache-Control and also carries the security headers. Every
+    # other behavior (no-cache dynamic endpoints, error pages) gets the
+    # security-headers-only policy.
     ordered_cache_behavior = concat(
       [merge(local.error_page_behavior, {
-        path_pattern     = "/.well-known/*"
-        target_origin_id = "alb"
+        path_pattern               = "/.well-known/*"
+        target_origin_id           = "alb"
+        response_headers_policy_id = dependency.security_headers.outputs.id
       })],
       [
         for behavior in local.ordered_cache_behavior : merge(
           behavior,
-          lookup(behavior, "max_ttl", 0) >= 86400 ? {
-            response_headers_policy_id = dependency.static_assets_cache_policy.outputs.id
-          } : {}
+          {
+            response_headers_policy_id = (
+              lookup(behavior, "max_ttl", 0) >= 86400
+              ? dependency.static_assets_cache_policy.outputs.id
+              : dependency.security_headers.outputs.id
+            )
+          }
         )
       ]
     )

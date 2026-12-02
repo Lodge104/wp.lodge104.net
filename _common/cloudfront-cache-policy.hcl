@@ -18,4 +18,19 @@ terraform {
 
 inputs = {
   name = "${local.ctx.name}-static-assets-cache"
+
+  # Same security headers as _common/cloudfront-security-headers.hcl; a
+  # behavior can only use one response headers policy, so the static-asset
+  # behaviors get them here alongside the forced Cache-Control. Keep in sync.
+  security_headers = {
+    hsts_max_age            = 31536000
+    hsts_include_subdomains = true
+    hsts_preload            = true
+    frame_option            = "SAMEORIGIN"
+    xss_filter              = true
+    referrer_policy         = "strict-origin-when-cross-origin"
+  }
+
+  permissions_policy = "camera=(), microphone=(), geolocation=(), usb=()"
+  remove_headers     = ["Server", "Server-Timing"]
 }

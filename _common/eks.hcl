@@ -70,6 +70,16 @@ dependency "wordpress_s3_access" {
   mock_outputs_merge_strategy_with_state  = "shallow"
 }
 
+dependency "wordpress_cloudfront_invalidation" {
+  config_path = "../wordpress-cloudfront-invalidation"
+
+  mock_outputs = {
+    policy_arn = "arn:aws:iam::123456789012:policy/${local.ctx.name}-wordpress-cloudfront-invalidation"
+  }
+  mock_outputs_allowed_terraform_commands = local.ctx.mock_outputs_allowed_terraform_commands
+  mock_outputs_merge_strategy_with_state  = "shallow"
+}
+
 inputs = {
   name               = local.ctx.name
   kubernetes_version = local.shared.kubernetes_version
@@ -134,7 +144,10 @@ inputs = {
         iam_role_additional_policies = merge(
           local.eks_managed_node_group_defaults.iam_role_additional_policies,
           try(group.iam_role_additional_policies, {}),
-          { WordPressS3Access = dependency.wordpress_s3_access.outputs.policy_arn }
+          {
+            WordPressS3Access               = dependency.wordpress_s3_access.outputs.policy_arn
+            WordPressCloudFrontInvalidation = dependency.wordpress_cloudfront_invalidation.outputs.policy_arn
+          }
         )
       },
       # Cluster Autoscaler (enabled via eks-addons' enable_cluster_autoscaler)

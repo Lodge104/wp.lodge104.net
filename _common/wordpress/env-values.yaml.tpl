@@ -37,6 +37,7 @@ externalDatabase:
     exit;
   }
 %{ endif }  define( 'WP_CACHE', true );
+  define( 'C3_DISTRIBUTION_ID', '${cloudfront_distribution_id}' );
   define( 'AS3CF_SETTINGS', serialize( array(
       'provider' => 'aws',
       'use-server-roles' => true,

@@ -97,7 +97,13 @@ locals {
     # instead of their real browser/bot UA. Folding User-Agent into the
     # cache key further fragments the already-short 30s micro-cache, but
     # that's an acceptable trade-off for correct bot detection.
-    headers         = ["Host", "User-Agent"]
+    #
+    # CloudFront-Is-Mobile-Viewer / CloudFront-Is-Tablet-Viewer are what the
+    # C3 CloudFront Cache Controller plugin reads (HTTP_CLOUDFRONT_IS_*_VIEWER)
+    # to make wp_is_mobile() follow CloudFront's own device detection.
+    # CloudFront only adds them when they are whitelisted here. User-Agent is
+    # already in the cache key, so these add no extra cache fragmentation.
+    headers         = ["Host", "User-Agent", "CloudFront-Is-Mobile-Viewer", "CloudFront-Is-Tablet-Viewer"]
     cookies_forward = "whitelist"
     # Load-balancer affinity cookies are deliberately NOT whitelisted:
     # every viewer gets a different affinity cookie value, and forwarded

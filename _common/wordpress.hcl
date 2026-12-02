@@ -155,6 +155,18 @@ dependency "wordpress_s3_access" {
   mock_outputs_merge_strategy_with_state  = "shallow"
 }
 
+# Distribution the C3 CloudFront Cache Controller plugin invalidates; written
+# into wp-config.php as C3_DISTRIBUTION_ID (see env-values.yaml.tpl).
+dependency "cloudfront" {
+  config_path = "../cloudfront"
+
+  mock_outputs = {
+    cloudfront_distribution_id = "EMOCKDISTRIBUTION"
+  }
+  mock_outputs_allowed_terraform_commands = local.ctx.mock_outputs_allowed_terraform_commands
+  mock_outputs_merge_strategy_with_state  = "shallow"
+}
+
 # No outputs needed from efs; this dependency only enforces apply ordering so
 # the efs-sc StorageClass exists before the WordPress PVC is created.
 dependency "efs" {
@@ -269,22 +281,23 @@ inputs = merge(
       [
         file("${get_repo_root()}/_common/wordpress/base.yaml"),
         templatefile("${get_repo_root()}/_common/wordpress/env-values.yaml.tpl", merge(local.flags, {
-          blog_name                = local.wp.blog_name
-          wordpress_host           = local.wordpress_host
-          env_domain               = local.ctx.env_domain
-          domain                   = local.ctx.domain
-          replica_count            = local.wp.replica_count
-          resources_preset         = local.wp.resources_preset
-          persistence_size         = local.wp.persistence_size
-          pod_anti_affinity_preset = local.wp.pod_anti_affinity_preset
-          pdb_create               = local.wp.pdb_create
-          pdb_min_available        = try(local.wp.pdb_min_available, 1)
-          db_host                  = dependency.rds.outputs.cluster_endpoint
-          db_user                  = local.rds.master_username
-          db_name                  = local.rds.database_name
-          rds_secret_name          = local.rds_secret_name
-          ses_access_key_id        = try(coalesce(dependency.ses.outputs.access_key_id), "")
-          ses_secret_access_key    = try(coalesce(dependency.ses.outputs.secret_access_key), "")
+          blog_name                  = local.wp.blog_name
+          wordpress_host             = local.wordpress_host
+          env_domain                 = local.ctx.env_domain
+          domain                     = local.ctx.domain
+          replica_count              = local.wp.replica_count
+          resources_preset           = local.wp.resources_preset
+          persistence_size           = local.wp.persistence_size
+          pod_anti_affinity_preset   = local.wp.pod_anti_affinity_preset
+          pdb_create                 = local.wp.pdb_create
+          pdb_min_available          = try(local.wp.pdb_min_available, 1)
+          db_host                    = dependency.rds.outputs.cluster_endpoint
+          db_user                    = local.rds.master_username
+          db_name                    = local.rds.database_name
+          rds_secret_name            = local.rds_secret_name
+          ses_access_key_id          = try(coalesce(dependency.ses.outputs.access_key_id), "")
+          ses_secret_access_key      = try(coalesce(dependency.ses.outputs.secret_access_key), "")
+          cloudfront_distribution_id = dependency.cloudfront.outputs.cloudfront_distribution_id
         })),
         templatefile("${get_repo_root()}/_common/wordpress/ingress.yaml.tpl", {
           acm_certificate_arn       = dependency.acm.outputs.acm_certificate_arn

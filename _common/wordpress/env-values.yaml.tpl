@@ -36,6 +36,7 @@ externalDatabase:
     exit;
   }
 %{ endif }  define( 'WP_CACHE', true );
+  $memcached_servers = array( 'default' => array( 'wordpress-memcached.wordpress.svc.cluster.local:11211' ) );
   define( 'AS3CF_SETTINGS', serialize( array(
       'provider' => 'aws',
       'use-server-roles' => true,

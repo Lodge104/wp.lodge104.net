@@ -47,6 +47,7 @@ inputs = {}                                      # real one-off overrides only
 | Change per-env WordPress Helm values | `_common/wordpress/env-values.yaml.tpl` (+ a knob in `env.hcl`) |
 | Change ALB ingress annotations / hosts | `_common/wordpress/ingress.yaml.tpl` |
 | Change the CloudFront cache behaviours | `_common/cloudfront.hcl` (`locals`) |
+| Change image compression settings / what triggers it | `_common/image-optimizer.hcl` and `_modules/image-optimizer` (see its README) |
 | Change remote state / the provider block | `../root.hcl` |
 | Add a one-off override for a single stack | `inputs = { … }` in that stack's shim (shallow-merged over the fragment's inputs) |
 | Add a new stack | `scripts/new-stack.sh <stack> <module-source> [env …]` |
@@ -64,13 +65,16 @@ Optional (default in brackets):
 |---|---|---|
 | `is_prod` | everything via `_env.hcl` | `env == "prod"` |
 | `serves_root_domain` | acm, cdn, cloudfront, wordpress – apex `<domain>`, `www.`, `store.`, `cdn.` | `false` |
-| `eks_cluster_autoscaler_tags` | eks | `true` |
+| `eks_cluster_autoscaler_tags` | eks (ASG discovery tags) and eks-addons (installs Cluster Autoscaler when `true`) | `true` |
 | `rds_deletion_protection` | rds | `is_prod` |
 | `rds_final_snapshot` | rds | `is_prod` |
 | `rds_backup_retention_period` | rds | `30` in prod, `7` otherwise |
 | `rds_destroy_snapshot_hook` | rds – destroy-time `extra_arguments` | `true` |
 | `cdn_force_destroy` | cdn | `!is_prod` |
 | `cdn_origin_access_control_name` | cdn – `null` = module default `"cdn"` | `"cdn-<env>"` |
+| `image_optimizer_png_quantize` | image-optimizer – 256-colour PNG palette (lossy) | `true` |
+| `image_optimizer_jpeg_quality` | image-optimizer – JPEG quality | `82` |
+| `image_optimizer_max_dimension` | image-optimizer – downscale longest side (px) | `2560` |
 | `cloudfront_origin_read_timeout` | cloudfront | `60` |
 | `cloudfront_access_logs` | cloudfront – needs a `cloudfront-logs` stack in that env | `false` |
 | `wordpress.hpa_enabled` | wordpress | `true` |
@@ -143,6 +147,15 @@ locals {
 - **`_modules/env-promotion/files/ssm-promote.sh` is embedded in a deployed
   SSM document.** Any edit to it, comments included, changes that resource
   on the next apply.
+- **`image-optimizer` builds its package at plan/apply time.** A
+  `before_hook` runs `scripts/build-image-optimizer.sh` (needs `python3`, `pip`
+  and PyPI access) to populate `_modules/image-optimizer/build/`. It also
+  owns the CDN bucket's single S3 notification configuration, so check for an
+  existing one before applying to a new bucket.
+- **Cluster Autoscaler version tracks Kubernetes.** The chart is pinned in
+  `eks-addons.hcl` (9.60.1 = autoscaler 1.37.0 for Kubernetes 1.37); re-pin it
+  when `kubernetes_version` changes. Node group `desired_size` is ignored by
+  the EKS module, so the autoscaler (not Terraform) owns the live node count.
 
 ## Checking a change is a no-op
 

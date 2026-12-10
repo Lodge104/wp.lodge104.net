@@ -24,6 +24,8 @@ flowchart LR
         wp --> mc[Memcached]
     end
     wp -. WP Offload Media .-> s3
+    s3 -. ObjectCreated .-> opt[image-optimizer<br/>Lambda]
+    opt -. rewrites smaller image .-> s3
     wp -. SMTP .-> ses[SES]
     s3 -. prod only .-> arch[(Deep Archive replica<br/>us-west-2)]
 ```
@@ -34,10 +36,14 @@ flowchart LR
   ranges.
 - **Compute:** EKS managed node groups on Graviton (arm64). Add-ons: AWS Load
   Balancer Controller, metrics-server, Secrets Store CSI driver, EFS CSI
-  driver and CloudWatch Observability. WordPress scales with an HPA.
+  driver and CloudWatch Observability. WordPress scales with an HPA, and the
+  Cluster Autoscaler adds nodes when HPA scale-outs can't be scheduled (pod
+  anti-affinity allows one WordPress pod per node) and removes them again.
 - **Data:** Aurora MySQL Serverless v2 with credentials in Secrets Manager,
   mounted into pods through the CSI driver. `wp-content` lives on EFS; media
-  is offloaded to S3 and served from the CDN.
+  is offloaded to S3 and served from the CDN. An `image-optimizer` Lambda
+  recompresses every image uploaded to the CDN bucket (WP Smush can't reach
+  files in S3).
 - **Observability:** Amazon Managed Prometheus (managed scraper), CloudWatch
   Container Insights, WAF logs and CloudFront access logs (prod).
 - **Access:** an SSM-only bastion (no SSH) plus an `env-promotion` Lambda
@@ -147,6 +153,7 @@ kubectl --context <env> -n wordpress get pods
 | Add a new stack | `scripts/new-stack.sh <stack> <module-source> [dev test prod \| global]` |
 | Prove a refactor is a no-op | `scripts/render-snapshot.sh /tmp/before` → change → `scripts/render-snapshot.sh /tmp/after` → `diff -r` |
 | Copy prod data into test | Invoke the `env-promotion` Lambda – see [`_modules/env-promotion`](_modules/env-promotion/README.md) |
+| Shrink existing images in a CDN bucket | `scripts/backfill-image-optimizer.sh <env>` (then invalidate the CDN) – see [`_modules/image-optimizer`](_modules/image-optimizer/README.md) |
 
 ## Quality checks
 
@@ -169,8 +176,8 @@ pre-commit run --all-files
 
 - [`_common/README.md`](_common/README.md) – configuration guide, env knobs,
   Terragrunt gotchas
-- [`_modules/`](_modules) – module READMEs (env-promotion, helm-release, efs,
-  s3-replication, ses-smtp-user)
+- [`_modules/`](_modules) – module READMEs (env-promotion, image-optimizer,
+  helm-release, efs, s3-replication, ses-smtp-user)
 
 ## License
 

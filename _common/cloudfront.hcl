@@ -97,7 +97,13 @@ locals {
     # instead of their real browser/bot UA. Folding User-Agent into the
     # cache key further fragments the already-short 30s micro-cache, but
     # that's an acceptable trade-off for correct bot detection.
-    headers         = ["Host", "User-Agent"]
+    #
+    # CloudFront-Is-Mobile-Viewer / CloudFront-Is-Tablet-Viewer are what the
+    # C3 CloudFront Cache Controller plugin reads (HTTP_CLOUDFRONT_IS_*_VIEWER)
+    # to make wp_is_mobile() follow CloudFront's own device detection.
+    # CloudFront only adds them when they are whitelisted here. User-Agent is
+    # already in the cache key, so these add no extra cache fragmentation.
+    headers         = ["Host", "User-Agent", "CloudFront-Is-Mobile-Viewer", "CloudFront-Is-Tablet-Viewer"]
     cookies_forward = "whitelist"
     # Load-balancer affinity cookies are deliberately NOT whitelisted:
     # every viewer gets a different affinity cookie value, and forwarded
@@ -296,6 +302,17 @@ dependency "static_assets_cache_policy" {
   mock_outputs_merge_strategy_with_state  = "shallow"
 }
 
+# Security headers (HSTS, X-Frame-Options, ...) for every non-static behavior.
+dependency "security_headers" {
+  config_path = "../cloudfront-security-headers"
+
+  mock_outputs = {
+    id = "mock-security-headers-policy-id"
+  }
+  mock_outputs_allowed_terraform_commands = local.ctx.mock_outputs_allowed_terraform_commands
+  mock_outputs_merge_strategy_with_state  = "shallow"
+}
+
 dependency "waf" {
   config_path = "../cloudfront-waf"
 
@@ -364,23 +381,31 @@ inputs = merge(
     }
 
     default_cache_behavior = merge(local.default_cache_behavior, {
-      target_origin_id = "alb"
+      target_origin_id           = "alb"
+      response_headers_policy_id = dependency.security_headers.outputs.id
     })
 
-    # Force long-lived Cache-Control on the static-asset behaviors (max_ttl
-    # a year, see wordpress_static_asset_behavior above); leave the always-
-    # dynamic no-cache behaviors (max_ttl = 0) untouched.
+    # Static-asset behaviors (max_ttl a year, see
+    # wordpress_static_asset_behavior above) use the cache policy, which forces
+    # long-lived Cache-Control and also carries the security headers. Every
+    # other behavior (no-cache dynamic endpoints, error pages) gets the
+    # security-headers-only policy.
     ordered_cache_behavior = concat(
       [merge(local.error_page_behavior, {
-        path_pattern     = "/.well-known/*"
-        target_origin_id = "alb"
+        path_pattern               = "/.well-known/*"
+        target_origin_id           = "alb"
+        response_headers_policy_id = dependency.security_headers.outputs.id
       })],
       [
         for behavior in local.ordered_cache_behavior : merge(
           behavior,
-          lookup(behavior, "max_ttl", 0) >= 86400 ? {
-            response_headers_policy_id = dependency.static_assets_cache_policy.outputs.id
-          } : {}
+          {
+            response_headers_policy_id = (
+              lookup(behavior, "max_ttl", 0) >= 86400
+              ? dependency.static_assets_cache_policy.outputs.id
+              : dependency.security_headers.outputs.id
+            )
+          }
         )
       ]
     )

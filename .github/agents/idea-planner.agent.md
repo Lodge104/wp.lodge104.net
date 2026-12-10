@@ -1,7 +1,7 @@
 ---
 name: idea-planner
 description: Researches an idea, develops a detailed implementation plan, and creates a repository issue without changing code.
-tools: ["read", "search", "execute", "github/search_issues", "github/issue_read", "github/issue_write"]
+tools: ["read", "search", "github/search_issues", "github/issue_read", "github/issue_write"]
 disable-model-invocation: true
 ---
 

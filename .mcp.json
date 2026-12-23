@@ -1,0 +1,11 @@
+{
+	"mcpServers": {
+		"lodge104-documentation": {
+			"url": "https://docs.lodge104.net/_mcp",
+			"type": "http",
+			"headers": {
+				"Authorization": "Bearer ${COPILOT_MCP_DOCS_TOKEN}"
+			}
+		}
+	}
+}

@@ -179,6 +179,8 @@ pre-commit run --all-files
   Terragrunt gotchas
 - [`_modules/`](_modules) – module READMEs (env-promotion, image-optimizer,
   helm-release, efs, s3-replication, ses-smtp-user)
+- [Dragonfly cache evaluation](https://docs.lodge104.net/infrastructure/wp-lodge104-net/dragonfly-evaluation) –
+  why the WordPress cache stays on Memcached
 
 ## License
 

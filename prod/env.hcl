@@ -43,17 +43,6 @@ locals {
       instance_types = ["m7g.large", "m6g.large"]
       capacity_type  = "ON_DEMAND"
     }
-    # Multi-AZ group being replaced by general-<az>. Remove it in a follow-up
-    # apply, once the zonal nodes are Ready.
-    general = {
-      min_size     = 1
-      max_size     = 10
-      desired_size = 2
-      # Graviton -- cheaper per-vCPU/GiB than the previous m5.xlarge (x86)
-      # for the same WordPress pod resource requests. See issue #32.
-      instance_types = ["m7g.large", "m6g.large"]
-      capacity_type  = "ON_DEMAND"
-    }
     spot = {
       min_size       = 0
       max_size       = 10

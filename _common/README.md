@@ -65,6 +65,7 @@ Optional (default in brackets):
 |---|---|---|
 | `is_prod` | everything via `_env.hcl` | `env == "prod"` |
 | `serves_root_domain` | acm, cdn, cloudfront, wordpress – apex `<domain>`, `www.`, `store.`, `cdn.` | `false` |
+| `eks_node_groups.<name>.az_index` | eks (pins the group to one public subnet/AZ) | unset (all AZs) |
 | `eks_cluster_autoscaler_tags` | eks (ASG discovery tags) and eks-addons (installs Cluster Autoscaler when `true`) | `true` |
 | `rds_deletion_protection` | rds | `is_prod` |
 | `rds_final_snapshot` | rds | `is_prod` |

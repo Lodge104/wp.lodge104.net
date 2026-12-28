@@ -33,3 +33,11 @@ override.tf.json
 # ── image-optimizer Lambda build output ──────────────────────────────────────────
 _modules/image-optimizer/build/
 _modules/image-optimizer/build.zip
+.omni/
+.claude/
+.github/
+.cursor/
+.kiro/
+.agents/
+.env.omni
+.omni/collector.json

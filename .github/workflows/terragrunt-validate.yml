@@ -8,6 +8,7 @@ on:
       - "**/*.hcl"
       - "_common/**"
       - "scripts/**"
+      - "_modules/**"
       - ".github/workflows/terragrunt-validate.yml"
   push:
     branches: [prod]
@@ -15,6 +16,7 @@ on:
       - "**/*.hcl"
       - "_common/**"
       - "scripts/**"
+      - "_modules/**"
 
 permissions:
   contents: read
@@ -62,6 +64,9 @@ jobs:
               grep -vE '/(alb-security-group|wordpress)$' | sort
           )
           scripts/render-snapshot.sh "${RUNNER_TEMP}/render" "${stacks[@]}"
+
+      - name: ACM certificates are P-384
+        run: scripts/check-acm.sh
 
       - name: Script syntax
         run: |

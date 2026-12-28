@@ -65,6 +65,7 @@ Optional (default in brackets):
 |---|---|---|
 | `is_prod` | everything via `_env.hcl` | `env == "prod"` |
 | `serves_root_domain` | acm, cdn, cloudfront, wordpress – apex `<domain>`, `www.`, `store.`, `cdn.` | `false` |
+| `acm_legacy_certificate` | acm – `"retain"` / `"serve"` the pre-P-384 certificate (see "ACM certificates") | unset |
 | `eks_node_groups.<name>.az_index` | eks (pins the group to one public subnet/AZ) | unset (all AZs) |
 | `eks_cluster_autoscaler_tags` | eks (ASG discovery tags) and eks-addons (installs Cluster Autoscaler when `true`) | `true` |
 | `rds_deletion_protection` | rds | `is_prod` |
@@ -98,6 +99,65 @@ locals {
   timeout = try(local.ctx.env_vars.cloudfront_origin_read_timeout, 60)
 }
 ```
+
+## ACM certificates
+
+Every certificate managed here is ECDSA P-384 (`EC_secp384r1`), issued by
+`_modules/acm` (one per env, `us-east-1`). The module rejects other algorithms
+and `scripts/check-acm.sh` checks every env. Clients without P-384 support
+cannot connect.
+
+The consumers of `acm_certificate_arn` are the `cloudfront`, `cdn` and
+`wordpress` (ALB ingress) stacks. Each has its own state, so the certificate is
+swapped in stages.
+
+### Migrating from RSA (#98)
+
+`test` and `prod` set `acm_legacy_certificate = "retain"`. `dev` had no
+certificate when the migration was written, so it needs no legacy setting:
+never set it in an env without an RSA certificate, or one will be created.
+
+Migrate `dev`, then `test`, then `prod`, finishing steps 1–4 in one env before
+starting the next.
+
+1. **Record** the current ARN and every association:
+   `aws acm describe-certificate --region us-east-1 --certificate-arn <arn>
+   --query 'Certificate.InUseBy'`. Stop if anything other than the env's two
+   distributions and its WordPress ALB is listed.
+2. **Issue:** plan and apply `<env>/us-east-1/acm`. In `test`/`prod` expect the
+   old certificate to *move* to `legacy[0]`, one new `p384` certificate and its
+   validation, and removal of the old validation *waiter* (nothing is deleted in
+   AWS). **Stop if any `aws_route53_record` or `aws_acm_certificate` is
+   destroyed or replaced.**
+3. **Cut over:** plan and apply `cloudfront`, `cdn`, then `wordpress`. The only
+   certificate change should be the ARN; review any other change separately.
+4. **Verify:**
+   - `KeyAlgorithm` is `EC-secp384r1` and the SANs match the old certificate.
+   - Both distributions report `Deployed` with the new ARN, and the ALB 443
+     listener uses it.
+   - `openssl s_client -connect <host>:443 -servername <host> </dev/null |
+     openssl x509 -noout -text | grep secp384r1` for a site and a `cdn.` host.
+   - An uncached page (e.g. `/wp-login.php`) and a media file load. A 502 on the
+     page means the CloudFront-to-ALB handshake failed.
+   - The validation CNAMEs still resolve.
+5. **Retire** (separate change, once `InUseBy` of the old certificate is empty):
+   remove `acm_legacy_certificate` from `env.hcl` and apply `acm`. The plan must
+   destroy only `aws_acm_certificate.legacy[0]`.
+
+**Rollback** (until step 5): set `acm_legacy_certificate = "serve"`, apply
+`acm`, then `cloudfront`, `cdn` and `wordpress`. The P-384 certificate stays
+issued; set `"retain"` to try again.
+
+Once all envs are retired, delete the `legacy` resource, `moved` block,
+`legacy_certificate` variable and output, and this subsection.
+
+### Validation records
+
+The env's `acm` state owns its validation CNAMEs; don't declare them elsewhere
+or delete them. ACM reuses one CNAME per domain per account, so records also
+serve renewal of certificates outside this repo: the apex `<domain>` record
+(owned by `prod/us-east-1/acm`) validates the `*.<domain>` certificate too.
+Destroying the prod stack would break that certificate's renewal.
 
 ## `_env.hcl` exports
 

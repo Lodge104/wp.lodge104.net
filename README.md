@@ -162,6 +162,7 @@ kubectl --context <env> -n wordpress get pods
 | HCL formatting | `terragrunt hcl fmt --check` | CI, pre-commit |
 | Thin-shim lint | `scripts/lint-shims.sh` | CI, pre-commit |
 | Offline render of all stacks | `scripts/render-snapshot.sh <dir>` | CI |
+| ACM certificates are ECDSA P-384 | `scripts/check-acm.sh` | CI |
 | `_env.hcl` resolution | `scripts/verify-env-helper.sh` | manual |
 | Terraform fmt / module docs | `terraform fmt`, `terraform-docs` | pre-commit |
 | Security scan | tfsec | CI (`prod`) |

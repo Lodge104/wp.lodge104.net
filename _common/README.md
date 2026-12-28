@@ -113,19 +113,18 @@ swapped in stages.
 
 ### Migrating from RSA (#98)
 
-`test` and `prod` set `acm_legacy_certificate = "retain"`. `dev` had no
-certificate when the migration was written, so it needs no legacy setting:
-never set it in an env without an RSA certificate, or one will be created.
-
-Migrate `dev`, then `test`, then `prod`, finishing steps 1–4 in one env before
-starting the next.
+`test` and `prod` have completed all the steps below, including retiring the
+RSA certificate, and `dev` never had one. No env should set
+`acm_legacy_certificate`: setting it now would create a new RSA certificate. The
+steps apply only to an env whose state still holds an RSA certificate. For such
+an env, set `acm_legacy_certificate = "retain"` in its `env.hcl` before step 2.
 
 1. **Record** the current ARN and every association:
    `aws acm describe-certificate --region us-east-1 --certificate-arn <arn>
    --query 'Certificate.InUseBy'`. Stop if anything other than the env's two
    distributions and its WordPress ALB is listed.
-2. **Issue:** plan and apply `<env>/us-east-1/acm`. In `test`/`prod` expect the
-   old certificate to *move* to `legacy[0]`, one new `p384` certificate and its
+2. **Issue:** plan and apply `<env>/us-east-1/acm`. Expect the old
+   certificate to *move* to `legacy[0]`, one new `p384` certificate and its
    validation, and removal of the old validation *waiter* (nothing is deleted in
    AWS). **Stop if any `aws_route53_record` or `aws_acm_certificate` is
    destroyed or replaced.**
@@ -148,8 +147,8 @@ starting the next.
 `acm`, then `cloudfront`, `cdn` and `wordpress`. The P-384 certificate stays
 issued; set `"retain"` to try again.
 
-Once all envs are retired, delete the `legacy` resource, `moved` block,
-`legacy_certificate` variable and output, and this subsection.
+All envs are now retired, so a follow-up can delete the `legacy` resource,
+`moved` block, `legacy_certificate` variable and output, and this subsection.
 
 ### Validation records
 

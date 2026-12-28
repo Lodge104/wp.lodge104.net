@@ -166,7 +166,6 @@ kubectl --context <env> -n wordpress get pods
 | `_env.hcl` resolution | `scripts/verify-env-helper.sh` | manual |
 | Terraform fmt / module docs | `terraform fmt`, `terraform-docs` | pre-commit |
 | Security scan | tfsec | CI (`prod`) |
-| Lint (MegaLinter) | – | CI (PRs to `prod`) |
 
 ```bash
 pre-commit install          # run the checks on every commit

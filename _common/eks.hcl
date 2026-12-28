@@ -4,7 +4,8 @@
 #
 # Env-level knobs (<env>/env.hcl):
 #   eks_node_groups              map of managed node groups (sizes, instance
-#                                types, capacity type)
+#                                types, capacity type; optional az_index pins a
+#                                group to one AZ)
 #   eks_cluster_autoscaler_tags  tag node groups for Cluster Autoscaler ASG
 #                                auto-discovery (default: true)
 #
@@ -139,7 +140,9 @@ inputs = {
         # module -- ami_type must be set explicitly per group or it
         # silently falls back to the module's own default
         # (AL2023_x86_64_STANDARD), which breaks Graviton instance types.
-        ami_type         = local.eks_managed_node_group_defaults.ami_type
+        ami_type = local.eks_managed_node_group_defaults.ami_type
+        # null (no az_index) falls back to all of the cluster's subnet_ids.
+        subnet_ids       = try([dependency.vpc.outputs.public_subnets[group.az_index]], null)
         metadata_options = local.eks_managed_node_group_defaults.metadata_options
         iam_role_additional_policies = merge(
           local.eks_managed_node_group_defaults.iam_role_additional_policies,

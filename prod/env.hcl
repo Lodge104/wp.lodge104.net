@@ -14,13 +14,32 @@ locals {
   # Environment-specific network and workload sizing.
   vpc_cidr = "10.0.0.0/16"
 
+  # One general-<az> group per AZ (az_index into the VPC's public subnets). A
+  # group spanning AZs gets rebalanced by its ASG after Cluster Autoscaler
+  # scale-down, which drains another node. desired_size only applies when a
+  # group is created.
   eks_node_groups = {
-    general = {
-      min_size     = 1
-      max_size     = 10
-      desired_size = 2
-      # Graviton -- cheaper per-vCPU/GiB than the previous m5.xlarge (x86)
-      # for the same WordPress pod resource requests. See issue #32.
+    general-a = {
+      az_index       = 0
+      min_size       = 0
+      max_size       = 4
+      desired_size   = 1
+      instance_types = ["m7g.large", "m6g.large"]
+      capacity_type  = "ON_DEMAND"
+    }
+    general-b = {
+      az_index       = 1
+      min_size       = 0
+      max_size       = 4
+      desired_size   = 1
+      instance_types = ["m7g.large", "m6g.large"]
+      capacity_type  = "ON_DEMAND"
+    }
+    general-c = {
+      az_index       = 2
+      min_size       = 0
+      max_size       = 4
+      desired_size   = 1
       instance_types = ["m7g.large", "m6g.large"]
       capacity_type  = "ON_DEMAND"
     }

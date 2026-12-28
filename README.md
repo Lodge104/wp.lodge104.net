@@ -162,10 +162,10 @@ kubectl --context <env> -n wordpress get pods
 | HCL formatting | `terragrunt hcl fmt --check` | CI, pre-commit |
 | Thin-shim lint | `scripts/lint-shims.sh` | CI, pre-commit |
 | Offline render of all stacks | `scripts/render-snapshot.sh <dir>` | CI |
+| ACM certificates are ECDSA P-384 | `scripts/check-acm.sh` | CI |
 | `_env.hcl` resolution | `scripts/verify-env-helper.sh` | manual |
 | Terraform fmt / module docs | `terraform fmt`, `terraform-docs` | pre-commit |
 | Security scan | tfsec | CI (`prod`) |
-| Lint (MegaLinter) | – | CI (PRs to `prod`) |
 
 ```bash
 pre-commit install          # run the checks on every commit
@@ -178,6 +178,8 @@ pre-commit run --all-files
   Terragrunt gotchas
 - [`_modules/`](_modules) – module READMEs (env-promotion, image-optimizer,
   helm-release, efs, s3-replication, ses-smtp-user)
+- [Dragonfly cache evaluation](https://docs.lodge104.net/infrastructure/wp-lodge104-net/dragonfly-evaluation) –
+  why the WordPress cache stays on Memcached
 
 ## License
 

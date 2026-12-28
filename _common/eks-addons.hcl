@@ -21,6 +21,29 @@ locals {
     # at its static replicaCount even under memory pressure. See prod outage
     # postmortem (2026-10-12).
     enable_metrics_server = true
+    # Two replicas on separate nodes, so draining one node doesn't leave the
+    # metrics API without endpoints.
+    metrics_server = {
+      values = [
+        yamlencode({
+          replicas            = 2
+          podDisruptionBudget = { enabled = true, maxUnavailable = 1 }
+          # Hard anti-affinity leaves no room to surge on a two-node cluster.
+          updateStrategy = {
+            type          = "RollingUpdate"
+            rollingUpdate = { maxSurge = 0, maxUnavailable = 1 }
+          }
+          affinity = {
+            podAntiAffinity = {
+              requiredDuringSchedulingIgnoredDuringExecution = [{
+                labelSelector = { matchLabels = { "app.kubernetes.io/name" = "metrics-server" } }
+                topologyKey   = "kubernetes.io/hostname"
+              }]
+            }
+          }
+        })
+      ]
+    }
 
     # The wordpress HPA can scale up to 10 replicas, but
     # wordpress.podAntiAffinityPreset is "hard" (requiredDuringScheduling), so
@@ -53,6 +76,19 @@ locals {
             "skip-nodes-with-local-storage" = false
             # Remove a node once it has been under-utilised this long.
             "scale-down-unneeded-time" = "10m"
+            # Spread scale-ups across the per-AZ node groups. These labels
+            # differ between otherwise identical groups, including between empty
+            # groups and ones with nodes (the chart strips the _N suffix).
+            "balance-similar-node-groups" = true
+            "balancing-ignore-label_1"    = "eks.amazonaws.com/nodegroup-image"
+            "balancing-ignore-label_2"    = "eks.amazonaws.com/sourceLaunchTemplateId"
+            "balancing-ignore-label_3"    = "eks.amazonaws.com/sourceLaunchTemplateVersion"
+            "balancing-ignore-label_4"    = "node.kubernetes.io/instance-type"
+            "balancing-ignore-label_5"    = "beta.kubernetes.io/instance-type"
+            "balancing-ignore-label_6"    = "amiType"
+            "balancing-ignore-label_7"    = "diskSize"
+            "balancing-ignore-label_8"    = "k8sVersion"
+            "balancing-ignore-label_9"    = "k8s.io/cloud-provider-aws"
           }
         })
       ]

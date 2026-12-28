@@ -8,6 +8,13 @@
 #                       zone, not the delegated <env>.wp.<domain> zone.
 #                       Otherwise the <env>.cdn.<domain> SAN is added and
 #                       validated in the parent zone the same way.
+#   acm_legacy_certificate
+#                       Temporary, only while moving an env off its pre-#98 RSA
+#                       certificate (see "ACM certificates" in README.md here):
+#                         "retain"  keep it next to the new P-384 one
+#                         "serve"   retain it and hand it to consumers
+#                                   (rollback)
+#                         unset     no legacy certificate
 #
 # Full Terragrunt fragment included by <env>/<region>/acm/terragrunt.hcl. Env
 # shims only carry real overrides in `inputs`.
@@ -32,7 +39,7 @@ locals {
 }
 
 terraform {
-  source = "tfr:///terraform-aws-modules/acm/aws?version=5.1.1"
+  source = "${get_repo_root()}/_modules/acm"
 }
 
 # The env's delegated zone. Also a dependency when validating in the parent
@@ -48,15 +55,15 @@ dependency "zone" {
 }
 
 inputs = {
+  key_algorithm      = "EC_secp384r1"
+  legacy_certificate = try(local.ctx.env_vars.acm_legacy_certificate, "unset")
+
   domain_name = local.ctx.env_domain
   subject_alternative_names = concat(
     ["*.${local.ctx.env_domain}"],
     local.ctx.serves_root_domain ? local.root_domain_sans : [],
     local.cdn_alias_sans,
   )
-
-  validation_method   = "DNS"
-  wait_for_validation = true
 
   zone_id = local.ctx.serves_root_domain ? local.ctx.parent_zone_id : dependency.zone.outputs.id
   zones   = { for d in local.cdn_alias_sans : d => local.ctx.parent_zone_id }

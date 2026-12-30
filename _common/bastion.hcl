@@ -21,10 +21,10 @@ inputs = {
   # kubectl on the host matches the clusters' Kubernetes version.
   kubernetes_version = local.eks.kubernetes_version
 
-  environment_names = ["dev", "test", "prod"]
+  environment_names = ["test", "prod"]
 
-  # Prefer running the bastion in prod when it exists, then test, then dev.
-  bastion_home_env_preference = ["prod", "test", "dev"]
+  # Prefer running the bastion in prod when it exists, then test.
+  bastion_home_env_preference = ["prod", "test"]
 
   # Graviton -- cheaper per-hour than the x86 t3 family for this SSM-only,
   # low-utilization host. See issue #32.

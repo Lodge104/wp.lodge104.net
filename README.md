@@ -47,7 +47,7 @@ flowchart LR
 - **Observability:** Amazon Managed Prometheus (managed scraper), CloudWatch
   Container Insights, WAF logs and CloudFront access logs (prod).
 - **Access:** an SSM-only bastion (no SSH) plus an `env-promotion` Lambda
-  that copies data down the env chain (`prod → test → dev`).
+  that copies data from `prod` to `test`.
 
 ## Environments
 
@@ -55,9 +55,9 @@ flowchart LR
 |---|---|---|
 | `prod` | `lodge104.net` (+ `www`, `store`, `cdn`) and `prod.wp.lodge104.net` | On-demand + spot nodes, HPA up to 10, deletion protection, 30-day backups, CDN archive replication |
 | `test` | `test.wp.lodge104.net` | Production-like, smaller |
-| `dev` | `dev.wp.lodge104.net` | Spot nodes, no HPA/PDB, cheapest settings |
+| `dev` | <http://dev.wp.lvh.me> | **Local only**, on the Floci emulator: [dev/floci/README.md](dev/floci/README.md) |
 
-All envs run in `us-east-1`. DNS is delegated as
+`test` and `prod` run in `us-east-1`. DNS is delegated as
 `lodge104.net → wp.lodge104.net → <env>.wp.lodge104.net`. Account-wide pieces
 (DNS zones, the bastion, env promotion, the apex-domain cutover) live in
 `global/`.
@@ -108,7 +108,7 @@ for where each setting lives and the full list of env knobs.
 The [dev container](.devcontainer/devcontainer.json) (GitHub Codespaces or VS
 Code) has everything installed. To work locally you need:
 
-- Terragrunt **v1.1.x** (CI pins 1.1.6) and Terraform **≥ 1.9**
+- Terragrunt **v1.1+** (CI pins 1.1.6, the dev container 1.2.4) and Terraform **≥ 1.9**
 - AWS CLI v2, with credentials for the project account (AWS IAM Identity
   Center / SSO)
 - `kubectl` and `helm` for working with the clusters
@@ -133,12 +133,15 @@ terragrunt run --all plan
 State lives in `s3://net-lodge104-wp-terraform-state/<stack path>/terraform.tfstate`
 with S3-native locking. For read-only checks use `terragrunt plan -lock=false`.
 
-> **Promote changes `dev → test → prod`.** A change in `_common/` affects
-> every environment at once; plan it in each env before applying to prod.
+> **Promote changes `dev → test → prod`** (dev is local:
+> `dev/floci/floci.sh up`). A change in `_common/` affects every environment at
+> once; plan it in each env before applying to prod. EFS, WAF, Aurora, spot
+> nodes and IAM are first exercised in `test`.
 
 ### Connect to a cluster
 
 ```bash
+# test or prod; for dev use dev/floci/floci.sh run kubectl
 aws eks update-kubeconfig --name net-lodge104-wp-<env> --region us-east-1 --alias <env>
 kubectl --context <env> -n wordpress get pods
 ```

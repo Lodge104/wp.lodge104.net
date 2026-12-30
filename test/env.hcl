@@ -16,6 +16,9 @@ locals {
       # issue #32.
       instance_types = ["t4g.medium"]
       capacity_type  = "ON_DEMAND"
+      # Runs noon to midnight America/New_York; see the environment scheduler
+      # runbook: https://docs.lodge104.net/infrastructure/lodge104-net/environment-scheduler
+      tags = { Schedule = "daily:1200-2400" }
     }
   }
 

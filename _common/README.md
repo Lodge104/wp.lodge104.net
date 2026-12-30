@@ -27,7 +27,7 @@ inputs = {}                                      # real one-off overrides only
 | `../<env>/<region>/region.hcl` | `aws_region`, `alb_hosted_zone_id`. |
 | `_env.hcl` | Helper that resolves the current stack's env/region/project context (see below). |
 | `<stack>.hcl` | Full fragment for one stack: `terraform { source }`, `dependency` blocks with mocks, `locals`, `inputs`. |
-| `route53-zone.hcl` | Shared by `global/route53-{dev,test,prod,wp}`; the zone name comes from the folder name. |
+| `route53-zone.hcl` | Shared by `global/route53-{test,prod,wp}`; the zone name comes from the folder name. |
 | `shared/*.hcl` | Plain `locals` that **other** stacks need to read (see "Shared values"). |
 | `wordpress/` | Helm values for the WordPress release (`base.yaml` + `*.yaml.tpl` templates). |
 | `mock-ca.pem` | Public self-signed dummy CA (`CN=mock`, no private key) used in EKS dependency mocks. Explicitly un-ignored in `.gitignore`. |

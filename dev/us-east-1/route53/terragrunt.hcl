@@ -8,5 +8,5 @@ include "common" {
 }
 
 include "floci" {
-  path = "${get_repo_root()}/dev/floci/skip.hcl"
+  path = "${get_repo_root()}/dev/floci/route53.hcl"
 }

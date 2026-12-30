@@ -7,7 +7,7 @@
 # "<env>.wp.<domain>", global/route53-wp -> "wp.<domain>"); a shim can still
 # override it with a one-line `inputs = { name = ... }`.
 #
-# Full Terragrunt fragment included by global/route53-{dev,test,prod,wp}/
+# Full Terragrunt fragment included by global/route53-{test,prod,wp}/
 # terragrunt.hcl.
 # -----------------------------------------------------------------------------
 

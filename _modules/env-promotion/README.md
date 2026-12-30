@@ -2,7 +2,7 @@
 
 Lambda function that copies the WordPress Aurora MySQL database, EFS
 content, and CDN S3 bucket from one environment to another (e.g.
-`prod -> test`, `test -> dev`), then automatically rewrites the domain
+`prod -> test`), then automatically rewrites the domain
 baked into the copied database, based on a variable passed at invocation
 time.
 
@@ -54,7 +54,7 @@ or equivalently:
 
 ```bash
 aws lambda invoke --function-name <function_name> \
-  --payload '{"source_env": "test", "target_env": "dev"}' response.json
+  --payload '{"source_env": "prod", "target_env": "test"}' response.json
 ```
 
 Only pairs present in `allowed_promotions` are accepted; everything else is

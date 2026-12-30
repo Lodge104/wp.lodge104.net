@@ -63,21 +63,22 @@ locals {
   # Session Protection, which locks a session to the client IP and kills
   # it the moment the IP "changes") see a different CloudFront-owned IP on
   # almost every request and misbehave accordingly.
-  cloudfront_origin_facing_prefix_list_id = run_cmd(
-    "--terragrunt-quiet",
-    "aws", "ec2", "describe-managed-prefix-lists",
+  # dev points the CLI at Floci (dev/env.hcl).
+  aws_cli = try(local.ctx.env_vars.aws_cli, ["aws"])
+
+  cloudfront_origin_facing_prefix_list_id = run_cmd(concat(["--terragrunt-quiet"], local.aws_cli, [
+    "ec2", "describe-managed-prefix-lists",
     "--filters", "Name=prefix-list-name,Values=com.amazonaws.global.cloudfront.origin-facing",
     "--query", "PrefixLists[0].PrefixListId",
     "--output", "text"
-  )
+  ])...)
 
-  cloudfront_origin_facing_cidrs = jsondecode(run_cmd(
-    "--terragrunt-quiet",
-    "aws", "ec2", "get-managed-prefix-list-entries",
+  cloudfront_origin_facing_cidrs = jsondecode(run_cmd(concat(["--terragrunt-quiet"], local.aws_cli, [
+    "ec2", "get-managed-prefix-list-entries",
     "--prefix-list-id", local.cloudfront_origin_facing_prefix_list_id,
     "--query", "Entries[].Cidr",
     "--output", "json"
-  ))
+  ])...))
 
   # Hops Apache's mod_remoteip should trust and peel off the
   # X-Forwarded-For chain to resolve the real visitor IP: the VPC CIDR
@@ -314,6 +315,7 @@ inputs = merge(
         }),
       ],
       local.flags.wellknown_hook ? [file("${get_repo_root()}/_common/wordpress/wellknown-hook.yaml")] : [],
+      try(local.wp.extra_values, []),
     )
   },
   local.flags.helm_timeout != null ? { timeout = local.flags.helm_timeout } : {},

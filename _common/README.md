@@ -32,6 +32,11 @@ inputs = {}                                      # real one-off overrides only
 | `wordpress/` | Helm values for the WordPress release (`base.yaml` + `*.yaml.tpl` templates). |
 | `mock-ca.pem` | Public self-signed dummy CA (`CN=mock`, no private key) used in EKS dependency mocks. Explicitly un-ignored in `.gitignore`. |
 
+`dev` runs on the Floci emulator. Its overrides live under `dev/` (`dev/root.hcl`
+and a second `include "floci"` in some shims, see
+[`dev/floci/README.md`](../dev/floci/README.md)). `_common/` only has neutral
+knobs for it: `cdn_apex_alias`, `aws_cli` and `wordpress.extra_values`.
+
 ## How to change X
 
 | I want to… | Edit |

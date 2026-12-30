@@ -41,6 +41,5 @@ inputs = {
   # Add pairs here if other directions are ever needed.
   allowed_promotions = [
     { source = "prod", target = "test" },
-    { source = "test", target = "dev" },
   ]
 }

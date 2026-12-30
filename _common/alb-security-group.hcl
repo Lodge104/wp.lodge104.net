@@ -13,13 +13,15 @@ locals {
   # CloudFront's global "origin-facing" managed prefix list ID is
   # account/partition-specific, so resolve it via the AWS CLI at plan time
   # rather than hardcoding it.
-  cloudfront_origin_facing_prefix_list_id = run_cmd(
-    "--terragrunt-quiet",
-    "aws", "ec2", "describe-managed-prefix-lists",
+  # dev points the CLI at Floci (dev/env.hcl).
+  aws_cli = try(local.ctx.env_vars.aws_cli, ["aws"])
+
+  cloudfront_origin_facing_prefix_list_id = run_cmd(concat(["--terragrunt-quiet"], local.aws_cli, [
+    "ec2", "describe-managed-prefix-lists",
     "--filters", "Name=prefix-list-name,Values=com.amazonaws.global.cloudfront.origin-facing",
     "--query", "PrefixLists[0].PrefixListId",
     "--output", "text"
-  )
+  ])...)
 }
 
 terraform {

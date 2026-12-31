@@ -18,7 +18,7 @@
 			"type": "http",
 			"url": "https://test.wp.lodge104.net/wp-json/divi/mcp/",
 			"headers": {
-				"Authorization": "${env:DIVI_MCP_AUTHORIZATION}"
+				"Authorization": "${DIVI_MCP_AUTHORIZATION}"
 			}
 		}
 	}

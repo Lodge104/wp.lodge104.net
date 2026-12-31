@@ -13,6 +13,13 @@
 				"--metadata",
 				"AWS_REGION=us-east-1"
 			]
+		},
+		"test-wp-lodge104-net-divi": {
+			"type": "http",
+			"url": "https://test.wp.lodge104.net/wp-json/divi/mcp/",
+			"headers": {
+				"Authorization": "${env:DIVI_MCP_AUTHORIZATION}"
+			}
 		}
 	}
 }

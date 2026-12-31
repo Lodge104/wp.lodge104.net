@@ -38,7 +38,7 @@ locals {
   # Source-only envs that aren't already covered by a target (edit) access
   # entry -- avoids creating two access entries for the same cluster when
   # an environment is both a source and a target (e.g. "test" in
-  # prod->test and test->dev).
+  # prod->test).
   existing_source_only_envs = toset([
     for env in local.source_envs : env
     if contains(data.aws_eks_clusters.all.names, "${var.project_name}-${env}") &&

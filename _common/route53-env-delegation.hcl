@@ -38,21 +38,6 @@ dependency "prod_zone" {
   mock_outputs_allowed_terraform_commands = local.mock_cmds
 }
 
-dependency "dev_zone" {
-  config_path = "${get_repo_root()}/global/route53-dev"
-
-  mock_outputs = {
-    name_servers = [
-      "ns-555.awsdns-01.net",
-      "ns-666.awsdns-02.org",
-      "ns-777.awsdns-03.co.uk",
-      "ns-888.awsdns-04.com",
-    ]
-    dnssec_signing_key_ds_record = "12345 13 2 BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
-  }
-  mock_outputs_allowed_terraform_commands = local.mock_cmds
-}
-
 dependency "test_zone" {
   config_path = "${get_repo_root()}/global/route53-test"
 
@@ -75,7 +60,6 @@ inputs = merge(
     records = merge([
       for env, zone in {
         prod = dependency.prod_zone.outputs
-        dev  = dependency.dev_zone.outputs
         test = dependency.test_zone.outputs
         } : {
         "${env}_delegation" = {

@@ -36,3 +36,7 @@ _modules/image-optimizer/build.zip
 .omni/
 .env.omni
 .omni/collector.json
+
+# Local Floci credentials and kubeconfig (dev)
+dev/floci/.credentials
+dev/floci/.kubeconfig

@@ -1,0 +1,34 @@
+# Floci (https://github.com/floci-io/floci): the local AWS that dev runs on.
+# Use dev/floci/floci.sh rather than docker compose directly.
+services:
+  floci:
+    image: floci/floci:2.7.0
+    container_name: floci
+    ports:
+      - "127.0.0.1:4566:4566"
+    volumes:
+      # Floci starts the EKS (k3s) and database containers through this.
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      FLOCI_DOCKER_NETWORK: floci_default
+      FLOCI_HOSTNAME: floci
+      # Keeps k3s's local-path StorageClass, which stands in for EFS.
+      FLOCI_SERVICES_EKS_DEFAULT_STORAGE_CLASS: "true"
+      # So the one dev database is on MySQL's default port.
+      FLOCI_SERVICES_RDS_PROXY_BASE_PORT: "3306"
+    networks:
+      default:
+        aliases:
+          - localhost.floci.io
+
+  # Publishes WordPress (a k3s LoadBalancer on the EKS node) as
+  # http://dev.wp.lvh.me.
+  web:
+    image: alpine/socat:1.8.0.3
+    command: TCP-LISTEN:80,fork,reuseaddr TCP:floci-aws-eks-net-lodge104-wp-dev:80
+    ports:
+      - "127.0.0.1:80:80"
+
+networks:
+  default:
+    name: floci_default

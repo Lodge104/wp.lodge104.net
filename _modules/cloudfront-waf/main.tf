@@ -354,6 +354,61 @@ resource "aws_wafv2_web_acl" "this" {
           }
         }
 
+        # Optionally NOT (path is the Divi MCP endpoint AND an Authorization
+        # header is present). MCP clients authenticate with that header, not
+        # the login cookie, and layout writes exceed the body size limit. Like
+        # the cookie check above this is presence-only; WordPress still
+        # enforces real auth.
+        dynamic "statement" {
+          for_each = var.allow_divi_mcp_large_bodies ? [true] : []
+
+          content {
+            or_statement {
+              statement {
+                not_statement {
+                  statement {
+                    byte_match_statement {
+                      search_string         = "/wp-json/divi/mcp/"
+                      positional_constraint = "EXACTLY"
+
+                      field_to_match {
+                        uri_path {}
+                      }
+
+                      text_transformation {
+                        priority = 0
+                        type     = "NONE"
+                      }
+                    }
+                  }
+                }
+              }
+
+              statement {
+                not_statement {
+                  statement {
+                    size_constraint_statement {
+                      comparison_operator = "GT"
+                      size                = 0
+
+                      field_to_match {
+                        single_header {
+                          name = "authorization"
+                        }
+                      }
+
+                      text_transformation {
+                        priority = 0
+                        type     = "NONE"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+
         statement {
           or_statement {
             statement {

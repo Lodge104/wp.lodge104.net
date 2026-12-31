@@ -30,3 +30,9 @@ variable "log_retention_days" {
   type        = number
   default     = 30
 }
+
+variable "allow_divi_mcp_large_bodies" {
+  description = "Exempt requests to /wp-json/divi/mcp/ that carry an Authorization header from the public body rules (size, XSS, LFI), so Divi MCP clients can save layouts. WordPress still authenticates them."
+  type        = bool
+  default     = false
+}

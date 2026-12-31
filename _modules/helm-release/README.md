@@ -42,6 +42,13 @@ No modules.
 | [aws_secretsmanager_secret_version.rds_master_user](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/secretsmanager_secret_version) | data source |
 | [aws_secretsmanager_secret_version.wordpress_admin](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/secretsmanager_secret_version) | data source |
 | [kubernetes_ingress_v1.this](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/data-sources/ingress_v1) | data source |
+| [kubernetes_config_map_v1.refresh](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/config_map_v1) | resource |
+| [kubernetes_cron_job_v1.refresh](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/cron_job_v1) | resource |
+| [kubernetes_labels.readiness_gate](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/labels) | resource |
+| [kubernetes_role_binding_v1.refresh](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/role_binding_v1) | resource |
+| [kubernetes_role_v1.refresh](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/role_v1) | resource |
+| [kubernetes_service_account_v1.refresh](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/service_account_v1) | resource |
+| [kubernetes_service_v1.green](https://registry.terraform.io/providers/hashicorp/kubernetes/latest/docs/resources/service_v1) | resource |
 
 ## Inputs
 
@@ -70,6 +77,8 @@ No modules.
 | <a name="input_wordpress_admin_secret_name"></a> [wordpress\_admin\_secret\_name](#input\_wordpress\_admin\_secret\_name) | Name for the AWS Secrets Manager secret and matching Kubernetes Secret holding the initial WordPress admin credentials. Must be a valid Kubernetes DNS subdomain because it is used unchanged for both resources. Required when `create_wordpress_admin_credentials` is true. | `string` | `null` | no |
 | <a name="input_wordpress_admin_secret_recovery_window_in_days"></a> [wordpress\_admin\_secret\_recovery\_window\_in\_days](#input\_wordpress\_admin\_secret\_recovery\_window\_in\_days) | Number of days AWS Secrets Manager waits before permanently deleting the WordPress admin credentials secret after destruction. Set to 0 to delete immediately (useful for ephemeral/dev environments). | `number` | `0` | no |
 | <a name="input_wordpress_admin_username_prefix"></a> [wordpress\_admin\_username\_prefix](#input\_wordpress\_admin\_username\_prefix) | Prefix used when generating the random initial WordPress admin username (a random alphanumeric suffix is appended). | `string` | `"admin"` | no |
+| <a name="input_image_refresh_schedule"></a> [image_refresh_schedule](#input\_image_refresh_schedule) | Cron schedule (America/New_York) for the blue/green image refresh. null disables it. | `string` | `null` | no |
+| <a name="input_image_refresh_tools_image"></a> [image_refresh_tools_image](#input\_image_refresh_tools_image) | Image with bash, kubectl and jq that runs the refresh. | `string` | `null` | no |
 
 ## Outputs
 

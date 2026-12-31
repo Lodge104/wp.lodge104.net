@@ -109,9 +109,10 @@ locals {
     # every viewer gets a different affinity cookie value, and forwarded
     # cookies are part of the legacy cache key, so including them gave each
     # visitor a private cache entry (~10% HTML hit ratio measured in prod
-    # CloudFront logs). Stickiness is only needed for the session-specific
-    # behaviors (wp-admin, wp-login, wp-json, cart/checkout/my-account),
-    # which forward all cookies via wordpress_no_cache_behavior.
+    # CloudFront logs). The session-specific behaviors (wp-admin, wp-login,
+    # wp-json, cart/checkout/my-account) forward all cookies via
+    # wordpress_no_cache_behavior. ALB stickiness is off where the blue/green
+    # image refresh is enabled (_common/wordpress/ingress.yaml.tpl).
     cookies_whitelisted_names = [
       "comment_author_*",
       "wp-postpass_*",

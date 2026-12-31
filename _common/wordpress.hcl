@@ -27,6 +27,9 @@
 #   root_domain_ingress_hosts  route <domain>, www., store. on the ingress
 #                            (default true)
 #   wellknown_hook           .well-known postStart hook (default true)
+#   image_refresh_schedule   cron (America/New_York) for a blue/green refresh
+#                            onto the latest image, i.e. WordPress core
+#                            updates (default null = off)
 #   helm_timeout             helm_release timeout seconds (default 900;
 #                            null -> module default)
 #   admin_secret_recovery_window_in_days  default 7 (null -> module default)
@@ -101,6 +104,7 @@ locals {
     root_domain_ingress_hosts = try(local.wp.root_domain_ingress_hosts, true)
     wellknown_hook            = try(local.wp.wellknown_hook, true)
     helm_timeout              = try(local.wp.helm_timeout, 900)
+    image_refresh_schedule    = try(local.wp.image_refresh_schedule, null)
     admin_recovery_days       = try(local.wp.admin_secret_recovery_window_in_days, 7)
   }
 
@@ -261,6 +265,9 @@ inputs = merge(
     namespace     = local.namespace
     atomic        = true
 
+    image_refresh_schedule    = local.flags.image_refresh_schedule
+    image_refresh_tools_image = "docker.io/alpine/k8s:1.37.0@sha256:b421c2e9419edb98db39b6ab641669f4db7bb2acf354f22450c6b7e7176d1ff4"
+
     rds_master_user_secret_arn = dependency.rds.outputs.cluster_master_user_secret[0].secret_arn
     rds_secret_name            = local.rds_secret_name
 
@@ -306,6 +313,8 @@ inputs = merge(
           env_domain                = local.ctx.env_domain
           domain                    = local.ctx.domain
           root_domain_ingress_hosts = local.flags.root_domain_ingress_hosts
+          blue_green                = local.flags.image_refresh_schedule != null
+          release_name              = local.release_name
         }),
         templatefile("${get_repo_root()}/_common/wordpress/remoteip.yaml.tpl", {
           rds_secret_name          = local.rds_secret_name

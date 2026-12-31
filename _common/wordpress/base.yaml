@@ -1,6 +1,13 @@
 mariadb:
   enabled: false
 
+# Core updates arrive with the image, not WordPress's updater (core files are
+# recreated from the image on pod start); image_refresh_schedule does the
+# blue/green refresh. Always pull, so a `terragrunt apply` (which resets the
+# refresh's digest pin to "latest") can't fall back to an older cached image.
+image:
+  pullPolicy: Always
+
 wordpressScheme: https
 wordpressTablePrefix: wp_
 

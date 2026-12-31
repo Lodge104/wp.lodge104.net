@@ -78,5 +78,7 @@ locals {
     persistence_size         = "20Gi"
     pdb_create               = true
     pod_anti_affinity_preset = "hard"
+    # Wednesdays 04:00 ET, after test has had the new image for two days.
+    image_refresh_schedule = "0 4 * * 3"
   }
 }

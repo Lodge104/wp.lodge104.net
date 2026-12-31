@@ -168,3 +168,15 @@ variable "ingress_name" {
     error_message = "When expose_ingress_hostname is true, ingress_name must be a non-empty string."
   }
 }
+
+variable "image_refresh_schedule" {
+  description = "Cron schedule (America/New_York) for the blue/green image refresh. null disables it."
+  type        = string
+  default     = null
+}
+
+variable "image_refresh_tools_image" {
+  description = "Image with bash, kubectl and jq that runs the refresh."
+  type        = string
+  default     = null
+}

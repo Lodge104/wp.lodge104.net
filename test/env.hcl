@@ -10,7 +10,8 @@ locals {
   eks_node_groups = {
     general = {
       min_size     = 2
-      max_size     = 3
+      # The 4th node is room for the green pods during an image refresh.
+      max_size     = 4
       desired_size = 2
       # Graviton -- matches the arm64 AMI default in _common/eks.hcl. See
       # issue #32.
@@ -45,5 +46,7 @@ locals {
     persistence_size         = "20Gi"
     pdb_create               = true
     pod_anti_affinity_preset = "hard"
+    # Mondays 13:00 ET, while the nodes are scheduled on; two days ahead of prod.
+    image_refresh_schedule = "0 13 * * 1"
   }
 }

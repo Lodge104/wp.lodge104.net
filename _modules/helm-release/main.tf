@@ -263,6 +263,7 @@ resource "helm_release" "this" {
   )
 
   depends_on = [
+    kubernetes_service_v1.green,
     kubernetes_namespace_v1.this,
     kubernetes_secret_v1.rds_credentials,
     kubernetes_secret_v1.wordpress_admin,

@@ -134,6 +134,9 @@ locals {
       chart_version = "3.1.3"
       values = [
         yamlencode({
+          # Without the provider no pod on the node can mount secrets, so let
+          # it preempt on a node that is at its pod limit.
+          priorityClassName = "system-node-critical"
           "secrets-store-csi-driver" = {
             install = false
           }
